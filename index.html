@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Widget — Exige acción a tu autoridad regional</title>
+<style>
+:root {
+  --bg:        #0a0a1a;
+  --bg-card:   #12122a;
+  --bg-input:  #1a1a35;
+  --border:    #2a2a55;
+  --accent:    #e8472a;
+  --accent2:   #f07040;
+  --text:      #f0f0f0;
+  --text-muted:#9090b0;
+  --success:   #2ecc71;
+  --radius:    8px;
+  --font:      'Georgia', serif;
+  --font-sans: system-ui, -apple-system, sans-serif;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+}
+
+/* ── Widget ── */
+.widget {
+  width: 100%;
+  max-width: 640px;
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+/* ── Header ── */
+.widget-header {
+  background: linear-gradient(135deg, #1a0a05 0%, #2a0f08 100%);
+  border-bottom: 2px solid var(--accent);
+  padding: 1.25rem 1.5rem;
+}
+.widget-eyebrow {
+  font-size: 11px; font-weight: 700; letter-spacing: .12em;
+  color: var(--accent); text-transform: uppercase; margin-bottom: .4rem;
+}
+.widget-title { font-family: var(--font); font-size: 1.4rem; font-weight: 700; color: #fff; line-height: 1.2; }
+.widget-subtitle { font-size: .85rem; color: var(--text-muted); margin-top: .4rem; line-height: 1.5; }
+
+/* ── Pasos ── */
+.pasos {
+  display: flex;
+  border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,.02);
+}
+.paso-tab {
+  flex: 1;
+  padding: .7rem .5rem;
+  text-align: center;
+  font-size: .72rem;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: 2px solid transparent;
+  transition: all .2s;
+  cursor: default;
+  user-select: none;
+}
+.paso-tab.activo   { color: var(--accent); border-bottom-color: var(--accent); }
+.paso-tab.completo { color: var(--success); }
+.paso-num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; border-radius: 50%;
+  background: var(--border); color: var(--text-muted);
+  font-size: .65rem; font-weight: 700;
+  margin-right: .3rem; transition: all .2s;
+}
+.paso-tab.activo   .paso-num { background: var(--accent);  color: #fff; }
+.paso-tab.completo .paso-num { background: var(--success); color: #fff; }
+
+/* ── Secciones ── */
+.seccion { display: none; }
+.seccion.activa { display: block; }
+
+/* ── Perfil de riesgo ── */
+.perfil { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); }
+.perfil-region { font-size: .72rem; font-weight: 700; letter-spacing: .1em; color: var(--text-muted); text-transform: uppercase; margin-bottom: .5rem; }
+.nivel-badge {
+  display: inline-flex; align-items: center; gap: .4rem;
+  padding: .25rem .75rem; border-radius: 20px;
+  font-size: .8rem; font-weight: 700; margin-bottom: 1rem;
+}
+.nivel-badge.Alto   { background: rgba(231,76,60,.18);  color: #ff6b6b; border: 1px solid rgba(231,76,60,.4); }
+.nivel-badge.Medio  { background: rgba(243,156,18,.18); color: #f5c842; border: 1px solid rgba(243,156,18,.4); }
+.nivel-badge.Bajo   { background: rgba(46,204,113,.18); color: #5de8a0; border: 1px solid rgba(46,204,113,.4); }
+.nivel-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; animation: pulse 1.8s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(.7)} }
+
+.indicadores { display: grid; grid-template-columns: repeat(3,1fr); gap: .5rem; margin-bottom: 1rem; }
+.ind { background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius); padding: .6rem .75rem; text-align: center; }
+.ind-valor { font-size: 1.1rem; font-weight: 700; color: var(--accent2); display: block; }
+.ind-label { font-size: .68rem; color: var(--text-muted); line-height: 1.3; margin-top: .2rem; display: block; }
+
+.alerta-violencia {
+  background: rgba(231,76,60,.08); border-left: 3px solid #e74c3c;
+  border-radius: 0 var(--radius) var(--radius) 0;
+  padding: .75rem 1rem; font-size: .82rem; color: #ffb3b3;
+  line-height: 1.5; margin-top: .5rem; display: none;
+}
+.alerta-violencia.visible { display: block; }
+
+/* ── Formulario ── */
+.form-section { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); }
+.form-label { display: block; font-size: .72rem; font-weight: 700; letter-spacing: .08em; color: var(--text-muted); text-transform: uppercase; margin-bottom: .4rem; }
+.form-input, .form-select {
+  width: 100%; background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: var(--radius); color: var(--text); font-size: .9rem;
+  padding: .65rem .9rem; outline: none; transition: border-color .2s;
+  font-family: var(--font-sans); appearance: none; -webkit-appearance: none;
+}
+.form-input:focus, .form-select:focus { border-color: var(--accent); }
+.form-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%239090b0' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right .75rem center; padding-right: 2rem;
+}
+.form-select option { background: #1a1a35; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; margin-bottom: .75rem; }
+.form-group { margin-bottom: .75rem; }
+.form-group:last-child { margin-bottom: 0; }
+.form-hint { font-size: .72rem; color: var(--text-muted); margin-top: .3rem; }
+
+/* ── Consentimiento ── */
+.consentimiento {
+  display: flex; align-items: flex-start; gap: .6rem;
+  padding: 1rem 1.5rem; border-bottom: 1px solid var(--border);
+  background: rgba(255,255,255,.02);
+}
+.consentimiento input[type="checkbox"] { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--accent); flex-shrink: 0; cursor: pointer; }
+.consentimiento label { font-size: .78rem; color: var(--text-muted); line-height: 1.5; cursor: pointer; }
+.consentimiento label a { color: var(--accent2); }
+
+/* ── Editor de correo ── */
+.editor-section { padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border); }
+.editor-intro {
+  background: rgba(240,112,64,.08); border-left: 3px solid var(--accent2);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  padding: .75rem 1rem; font-size: .82rem; color: #ffc9a8;
+  line-height: 1.5; margin-bottom: 1rem;
+}
+.editor-asunto-label { font-size: .72rem; font-weight: 700; letter-spacing: .08em; color: var(--text-muted); text-transform: uppercase; margin-bottom: .4rem; display: block; }
+.editor-asunto {
+  width: 100%; background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: var(--radius); color: var(--text); font-size: .85rem;
+  padding: .6rem .9rem; outline: none; font-family: var(--font-sans);
+  margin-bottom: 1rem; transition: border-color .2s;
+}
+.editor-asunto:focus { border-color: var(--accent); }
+
+.editor-cuerpo-label { font-size: .72rem; font-weight: 700; letter-spacing: .08em; color: var(--text-muted); text-transform: uppercase; margin-bottom: .4rem; display: block; }
+.editor-cuerpo {
+  width: 100%; min-height: 320px;
+  background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: var(--radius); color: var(--text); font-size: .82rem;
+  padding: .9rem 1rem; outline: none; font-family: var(--font-sans);
+  line-height: 1.7; resize: vertical; transition: border-color .2s;
+}
+.editor-cuerpo:focus { border-color: var(--accent); }
+.editor-hint {
+  font-size: .72rem; color: var(--text-muted); margin-top: .5rem; line-height: 1.5;
+  display: flex; align-items: flex-start; gap: .4rem;
+}
+.editor-hint::before { content: 'ℹ'; flex-shrink: 0; }
+
+.editor-toolbar {
+  display: flex; gap: .5rem; margin-bottom: .75rem; flex-wrap: wrap;
+}
+.btn-tool {
+  background: var(--bg-input); border: 1px solid var(--border);
+  border-radius: 6px; color: var(--text-muted); font-size: .72rem;
+  padding: .3rem .65rem; cursor: pointer; transition: all .15s;
+  font-family: var(--font-sans);
+}
+.btn-tool:hover { border-color: var(--accent2); color: var(--accent2); }
+
+/* ── Estado ── */
+.estado {
+  padding: .9rem 1rem; border-radius: var(--radius);
+  margin: 0 1.5rem 1rem; font-size: .85rem; line-height: 1.5; display: none;
+}
+.estado.visible   { display: block; }
+.estado.cargando  { background: rgba(59,91,219,.12); border: 1px solid rgba(59,91,219,.3); color: #8fa8ff; }
+.estado.exito     { background: rgba(46,204,113,.1);  border: 1px solid rgba(46,204,113,.3); color: #5de8a0; }
+.estado.error     { background: rgba(231,76,60,.1);   border: 1px solid rgba(231,76,60,.3);  color: #ff8888; }
+.spinner { width:14px;height:14px;border:2px solid currentColor;border-top-color:transparent;border-radius:50%;animation:spin .7s linear infinite;display:inline-block;vertical-align:middle;margin-right:.4rem; }
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* ── Acciones ── */
+.acciones { padding: 1rem 1.5rem 1.25rem; display: flex; flex-direction: column; gap: .65rem; }
+.btn {
+  width: 100%; padding: .85rem 1rem; border: none; border-radius: var(--radius);
+  font-size: .95rem; font-weight: 700; cursor: pointer; transition: all .2s;
+  display: flex; align-items: center; justify-content: center; gap: .5rem;
+  font-family: var(--font-sans);
+}
+.btn-primary { background: var(--accent); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--accent2); transform: translateY(-1px); }
+.btn-primary:disabled { opacity: .45; cursor: not-allowed; transform: none; }
+.btn-secondary { background: transparent; color: var(--text-muted); border: 1px solid var(--border); font-size: .82rem; padding: .6rem 1rem; }
+.btn-secondary:hover { border-color: var(--text-muted); color: var(--text); }
+.btn-ghost { background: transparent; color: var(--text-muted); border: none; font-size: .8rem; padding: .4rem; text-decoration: underline; cursor: pointer; font-family: var(--font-sans); }
+.btn-ghost:hover { color: var(--text); }
+
+/* ── Confirmación final ── */
+.confirmacion { padding: 2rem 1.5rem; text-align: center; }
+.confirmacion-icon { font-size: 2.5rem; margin-bottom: 1rem; }
+.confirmacion-titulo { font-family: var(--font); font-size: 1.2rem; color: #fff; margin-bottom: .5rem; }
+.confirmacion-texto { font-size: .85rem; color: var(--text-muted); line-height: 1.6; margin-bottom: 1.5rem; }
+.confirmacion-dato { background: var(--bg-input); border: 1px solid var(--border); border-radius: var(--radius); padding: .75rem 1rem; font-size: .82rem; color: var(--text-muted); margin-bottom: 1rem; text-align: left; }
+.confirmacion-dato strong { color: var(--text); }
+
+@media (max-width: 480px) {
+  .indicadores { grid-template-columns: repeat(2,1fr); }
+  .form-row    { grid-template-columns: 1fr; }
+  .pasos .paso-tab { font-size: .62rem; }
+}
+</style>
+</head>
+<body>
+
+<div class="widget" id="widget-accion">
+
+  <!-- HEADER -->
+  <div class="widget-header">
+    <div class="widget-eyebrow">Acción ciudadana</div>
+    <div class="widget-title">Exige un plan a tu autoridad regional</div>
+    <div class="widget-subtitle">Prepara y edita tu solicitud formal. Tienen 30 días hábiles para responderte.</div>
+  </div>
+
+  <!-- INDICADOR DE PASOS -->
+  <div class="pasos">
+    <div class="paso-tab activo" id="tab-1"><span class="paso-num">1</span>Tus datos</div>
+    <div class="paso-tab"        id="tab-2"><span class="paso-num">2</span>Tu correo</div>
+    <div class="paso-tab"        id="tab-3"><span class="paso-num">3</span>Enviar</div>
+  </div>
+
+  <!-- ══ PASO 1: DATOS DEL CIUDADANO ══════════════════════════ -->
+  <div class="seccion activa" id="paso-1">
+
+    <!-- Perfil de riesgo -->
+    <div class="perfil" id="perfil-riesgo" style="display:none">
+      <div class="perfil-region" id="perfil-region-label"></div>
+      <div class="nivel-badge" id="nivel-badge">
+        <span class="nivel-dot"></span>
+        <span id="nivel-texto"></span>
+      </div>
+      <div class="indicadores" id="indicadores-grid"></div>
+      <div class="alerta-violencia" id="alerta-violencia"></div>
+    </div>
+
+    <!-- Formulario -->
+    <div class="form-section">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label" for="input-nombre">Tu nombre</label>
+          <input class="form-input" id="input-nombre" type="text" placeholder="Como aparecerá en el correo" autocomplete="given-name">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="input-region">Tu región</label>
+          <select class="form-select" id="input-region">
+            <option value="">Selecciona...</option>
+            <option>Amazonas</option><option>Apurímac</option><option>Arequipa</option>
+            <option>Ayacucho</option><option>Cajamarca</option><option>Callao</option>
+            <option>Cusco</option><option>Huancavelica</option><option>Huánuco</option>
+            <option>Ica</option><option>Junín</option><option>La Libertad</option>
+            <option>Lambayeque</option><option>Lima Metropolitana</option>
+            <option>Lima Provincias</option><option>Loreto</option>
+            <option>Madre de Dios</option><option>Moquegua</option><option>Pasco</option>
+            <option>Piura</option><option>Puno</option><option>San Martín</option>
+            <option>Tacna</option><option>Tumbes</option><option>Ucayali</option>
+            <option>Áncash</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="input-dni">DNI <span style="font-weight:400;text-transform:none">(opcional)</span></label>
+        <input class="form-input" id="input-dni" type="text" placeholder="00000000" maxlength="8" inputmode="numeric">
+        <div class="form-hint">Incluirlo da más peso legal a la solicitud, pero no es obligatorio.</div>
+      </div>
+    </div>
+
+    <!-- Consentimiento -->
+    <div class="consentimiento">
+      <input type="checkbox" id="check-consentimiento">
+      <label for="check-consentimiento">
+        Acepto que El Comercio registre mi región y la fecha de esta solicitud con fines periodísticos.
+        No se almacena mi nombre ni DNI. <a href="#" onclick="return false">Ver política de datos</a>.
+      </label>
+    </div>
+
+    <div class="acciones">
+      <button class="btn btn-primary" id="btn-paso1" onclick="irAPaso2()" disabled>
+        Preparar mi correo →
+      </button>
+    </div>
+  </div>
+
+  <!-- ══ PASO 2: EDITOR DEL CORREO ════════════════════════════ -->
+  <div class="seccion" id="paso-2">
+    <div class="editor-section">
+
+      <div class="editor-intro">
+        ✏ Este es tu correo. Léelo, edítalo y personalízalo como quieras —
+        la última palabra es tuya. Cuando estés conforme, haz clic en "Abrir en Gmail".
+      </div>
+
+      <!-- Toolbar de edición rápida -->
+      <div class="editor-toolbar">
+        <button class="btn-tool" onclick="restaurarOriginal()">↺ Restaurar original</button>
+        <button class="btn-tool" onclick="copiarTexto()">⎘ Copiar texto</button>
+        <button class="btn-tool" onclick="contarPalabras()">𝐖 Contar palabras</button>
+      </div>
+
+      <label class="editor-asunto-label">Asunto</label>
+      <input class="editor-asunto" id="editor-asunto" type="text">
+
+      <label class="editor-cuerpo-label">Cuerpo del correo</label>
+      <textarea class="editor-cuerpo" id="editor-cuerpo" spellcheck="true"></textarea>
+
+      <div class="editor-hint">
+        Puedes agregar información personal — tu situación específica,
+        un caso concreto, datos que conozcas de tu comunidad. Eso hace la solicitud más difícil de ignorar.
+      </div>
+    </div>
+
+    <div class="estado" id="estado-msg-2"></div>
+
+    <div class="acciones">
+      <button class="btn btn-primary" id="btn-abrir-gmail" onclick="abrirGmail()">
+        Abrir en Gmail →
+      </button>
+      <button class="btn btn-secondary" id="btn-mailto" onclick="abrirMailto()" style="display:none">
+        Usar otro cliente de correo
+      </button>
+      <button class="btn btn-ghost" onclick="irAPaso1()">← Volver y cambiar mis datos</button>
+    </div>
+  </div>
+
+  <!-- ══ PASO 3: CONFIRMACIÓN ══════════════════════════════════ -->
+  <div class="seccion" id="paso-3">
+    <div class="confirmacion">
+      <div class="confirmacion-icon">✉</div>
+      <div class="confirmacion-titulo">Tu solicitud está lista en Gmail</div>
+      <div class="confirmacion-texto">
+        Revisa el correo en tu Gmail, confirma el destinatario y envíalo.
+        Guarda el número de registro que te devuelva mesa de partes —
+        con eso puedes hacer seguimiento y, si no responden en 30 días hábiles,
+        presentar una queja ante la Defensoría del Pueblo.
+      </div>
+      <div class="confirmacion-dato" id="confirmacion-datos"></div>
+      <button class="btn btn-primary" onclick="abrirGmail()" style="margin-bottom:.65rem">
+        Abrir Gmail de nuevo
+      </button>
+      <button class="btn btn-secondary" onclick="reiniciar()">
+        Enviar otra solicitud
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ── CONFIGURACIÓN ─────────────────────────────────────────────
+const N8N_WEBHOOK = 'https://labec.app.n8n.cloud/webhook/fen-correo-ciudadano';
+
+// ── ESTADO GLOBAL ─────────────────────────────────────────────
+let asuntoOriginal  = '';
+let cuerpoOriginal  = '';
+let gmailUrl        = '';
+let mailtoUrl       = '';
+let datosRespuesta  = null;
+
+// ── DATOS DE VULNERABILIDAD (fallback / demo) ─────────────────
+const DATOS = {
+  'Cajamarca':         { nivel:'Alto',  score:9,   emergencias:'3.05x', viviendas:'2.23x',  patron:'subregistro en ambos FEN',             casos17:-145, casos23:-236 },
+  'Piura':             { nivel:'Alto',  score:8,   emergencias:'4.68x', viviendas:'14.73x', patron:'subregistro FEN 2017',                  casos17:-198, casos23:null },
+  'La Libertad':       { nivel:'Alto',  score:8,   emergencias:'4.56x', viviendas:'29.26x', patron:'subregistro FEN 2017',                  casos17:-238, casos23:null },
+  'Lima Provincias':   { nivel:'Alto',  score:8,   emergencias:'11.54x',viviendas:'18.27x', patron:'sin datos',                             casos17:null, casos23:null },
+  'Lambayeque':        { nivel:'Alto',  score:7,   emergencias:'3.80x', viviendas:'42.51x', patron:'subregistro FEN 2017',                  casos17:-139, casos23:null },
+  'Áncash':            { nivel:'Alto',  score:7,   emergencias:'5.40x', viviendas:'22.91x', patron:'sin patrón claro',                      casos17:null, casos23:null },
+  'Tumbes':            { nivel:'Medio', score:6,   emergencias:'3.66x', viviendas:'2.53x',  patron:'subregistro FEN 2023',                  casos17:null, casos23:-70  },
+  'Ayacucho':          { nivel:'Medio', score:4,   emergencias:'0.50x', viviendas:'0.12x',  patron:'subregistro en ambos FEN + rebote',     casos17:-147, casos23:-227 },
+  'Amazonas':          { nivel:'Medio', score:4,   emergencias:'0.54x', viviendas:'0.09x',  patron:'sin patrón claro',                      casos17:null, casos23:null },
+  'Puno':              { nivel:'Medio', score:4,   emergencias:'0.60x', viviendas:'0.03x',  patron:'subregistro en ambos FEN + rebote',     casos17:-201, casos23:-349 },
+  'Ica':               { nivel:'Medio', score:4,   emergencias:'4.67x', viviendas:'1.95x',  patron:'sin patrón claro',                      casos17:null, casos23:null },
+  'Lima Metropolitana':{ nivel:'Medio', score:4,   emergencias:'1.67x', viviendas:'15.08x', patron:'subregistro FEN 2017',                  casos17:-1145,casos23:null },
+  'Huancavelica':      { nivel:'Bajo',  score:3.5, emergencias:'1.07x', viviendas:'0.27x',  patron:'sin patrón claro',                      casos17:null, casos23:null },
+  'Madre de Dios':     { nivel:'Bajo',  score:3,   emergencias:'0.66x', viviendas:'0.06x',  patron:'subregistro en ambos FEN',              casos17:-29,  casos23:-44  },
+  'Pasco':             { nivel:'Bajo',  score:3,   emergencias:'1.03x', viviendas:'0.33x',  patron:'subregistro FEN 2017 + rebote',         casos17:-29,  casos23:null },
+  'San Martín':        { nivel:'Bajo',  score:3,   emergencias:'0.70x', viviendas:'0.10x',  patron:'subregistro FEN 2023',                  casos17:null, casos23:-183 },
+  'Arequipa':          { nivel:'Bajo',  score:3,   emergencias:'0.83x', viviendas:'0.68x',  patron:'subregistro FEN 2017 + rebote',         casos17:-345, casos23:null },
+  'Huánuco':           { nivel:'Bajo',  score:2,   emergencias:'0.24x', viviendas:'0.03x',  patron:'subregistro FEN 2017',                  casos17:-57,  casos23:null },
+  'Moquegua':          { nivel:'Bajo',  score:2,   emergencias:'0.53x', viviendas:'0.06x',  patron:'subregistro FEN 2017 + rebote',         casos17:-21,  casos23:null },
+  'Cusco':             { nivel:'Bajo',  score:2,   emergencias:'0.24x', viviendas:'0.02x',  patron:'subregistro en ambos FEN',              casos17:-226, casos23:-348 },
+  'Loreto':            { nivel:'Bajo',  score:2,   emergencias:'0.80x', viviendas:'0.02x',  patron:'sin patrón claro',                      casos17:null, casos23:null },
+  'Ucayali':           { nivel:'Bajo',  score:2,   emergencias:'0.76x', viviendas:'0.02x',  patron:'sin patrón claro',                      casos17:null, casos23:null },
+  'Apurímac':          { nivel:'Bajo',  score:2,   emergencias:'0.78x', viviendas:'0.18x',  patron:'subregistro FEN 2023 + rebote',         casos17:null, casos23:-137 },
+  'Junín':             { nivel:'Bajo',  score:2,   emergencias:'0.42x', viviendas:'0.20x',  patron:'subregistro FEN 2017',                  casos17:-253, casos23:null },
+  'Tacna':             { nivel:'Bajo',  score:2,   emergencias:'0.69x', viviendas:'0.02x',  patron:'subregistro FEN 2017 + rebote',         casos17:-183, casos23:null },
+  'Callao':            { nivel:'Bajo',  score:1,   emergencias:'0.15x', viviendas:'0.00x',  patron:'subregistro FEN 2017',                  casos17:-63,  casos23:null },
+};
+
+// ── PASO 1: VALIDACIÓN Y PERFIL ───────────────────────────────
+document.getElementById('input-nombre').addEventListener('input', validarPaso1);
+document.getElementById('input-region').addEventListener('change', () => { cargarPerfil(); validarPaso1(); });
+document.getElementById('check-consentimiento').addEventListener('change', validarPaso1);
+
+function validarPaso1() {
+  const ok = document.getElementById('input-nombre').value.trim() &&
+             document.getElementById('input-region').value &&
+             document.getElementById('check-consentimiento').checked;
+  document.getElementById('btn-paso1').disabled = !ok;
+}
+
+function cargarPerfil() {
+  const region = document.getElementById('input-region').value;
+  const d = DATOS[region];
+  if (!d) { document.getElementById('perfil-riesgo').style.display = 'none'; return; }
+
+  document.getElementById('perfil-region-label').textContent = `Perfil de riesgo · ${region}`;
+  const badge = document.getElementById('nivel-badge');
+  badge.className = `nivel-badge ${d.nivel}`;
+  document.getElementById('nivel-texto').textContent = `Vulnerabilidad ${d.nivel} — ${d.score}/10`;
+
+  document.getElementById('indicadores-grid').innerHTML = `
+    <div class="ind"><span class="ind-valor">${d.score}/10</span><span class="ind-label">Score vulnerabilidad FEN</span></div>
+    <div class="ind"><span class="ind-valor">${d.emergencias}</span><span class="ind-label">Emergencias años Niño vs. resto</span></div>
+    <div class="ind"><span class="ind-valor">${d.viviendas}</span><span class="ind-label">Viviendas destruidas años Niño</span></div>
+  `;
+
+  const tienePatron = d.patron && d.patron !== 'sin patrón claro' && d.patron !== 'sin datos';
+  const alerta = document.getElementById('alerta-violencia');
+  if (tienePatron) {
+    const partes = [];
+    if (d.casos17) partes.push(`${Math.abs(d.casos17)} casos no reportados en los meses pico de 2017`);
+    if (d.casos23) partes.push(`${Math.abs(d.casos23)} en 2023`);
+    alerta.textContent = `⚠ Los registros del CEM muestran ${partes.join(' y ')} — las denuncias de violencia se reprimen durante la emergencia y rebotan después.`;
+    alerta.classList.add('visible');
+  } else {
+    alerta.classList.remove('visible');
+  }
+
+  document.getElementById('perfil-riesgo').style.display = 'block';
+}
+
+// ── PASO 1 → 2: LLAMAR A N8N ─────────────────────────────────
+async function irAPaso2() {
+  const nombre       = document.getElementById('input-nombre').value.trim();
+  const region       = document.getElementById('input-region').value;
+  const dni          = document.getElementById('input-dni').value.trim();
+  const consentimiento = document.getElementById('check-consentimiento').checked;
+
+  document.getElementById('btn-paso1').disabled = true;
+  document.getElementById('btn-paso1').innerHTML = '<span class="spinner"></span> Preparando...';
+
+  try {
+    const res = await fetch(N8N_WEBHOOK, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nombre_ciudadano: nombre, region, dni, consentimiento })
+    });
+
+    const data = await res.json();
+    datosRespuesta = data;
+
+    if (data.ok && data.cuerpo) {
+      // Poblar editor con el texto de n8n
+      asuntoOriginal = data.asunto || '';
+      cuerpoOriginal = data.cuerpo || '';
+      document.getElementById('editor-asunto').value = asuntoOriginal;
+      document.getElementById('editor-cuerpo').value = cuerpoOriginal;
+
+      // Guardar URLs
+      gmailUrl  = data.gmail_url || '';
+      mailtoUrl = data.destinatario
+        ? `mailto:${data.destinatario}?subject=${encodeURIComponent(data.asunto)}&body=${encodeURIComponent(data.cuerpo)}`
+        : '';
+
+      if (mailtoUrl) document.getElementById('btn-mailto').style.display = 'flex';
+      irPaso(2);
+
+    } else if (data.error === 'email_no_disponible') {
+      // Sin email verificado: igual dejamos editar con mailto como salida
+      asuntoOriginal = generarAsuntoFallback(nombre, region);
+      cuerpoOriginal = generarCuerpoFallback(nombre, region, dni);
+      document.getElementById('editor-asunto').value = asuntoOriginal;
+      document.getElementById('editor-cuerpo').value = cuerpoOriginal;
+      mailtoUrl = `mailto:?subject=${encodeURIComponent(asuntoOriginal)}&body=${encodeURIComponent(cuerpoOriginal)}`;
+      document.getElementById('btn-mailto').style.display = 'flex';
+      document.getElementById('btn-abrir-gmail').style.display = 'none';
+      mostrarEstado2('error', '⚠ El correo de mesa de partes de esta región aún está siendo verificado. Puedes igualmente redactar y copiar tu solicitud, o usar "otro cliente de correo".');
+      irPaso(2);
+
+    } else {
+      throw new Error('error desconocido');
+    }
+
+  } catch (err) {
+    // Fallback: construir correo básico sin datos de Airtable
+    asuntoOriginal = generarAsuntoFallback(nombre, region);
+    cuerpoOriginal = generarCuerpoFallback(nombre, region, dni);
+    document.getElementById('editor-asunto').value = asuntoOriginal;
+    document.getElementById('editor-cuerpo').value = cuerpoOriginal;
+    mailtoUrl = `mailto:?subject=${encodeURIComponent(asuntoOriginal)}&body=${encodeURIComponent(cuerpoOriginal)}`;
+    document.getElementById('btn-mailto').style.display = 'flex';
+    document.getElementById('btn-abrir-gmail').style.display = 'none';
+    mostrarEstado2('error', 'No se pudo conectar al servidor. Puedes editar el correo y enviarlo con tu cliente de correo habitual.');
+    irPaso(2);
+  }
+
+  document.getElementById('btn-paso1').disabled = false;
+  document.getElementById('btn-paso1').textContent = 'Preparar mi correo →';
+}
+
+// ── FALLBACKS SIN AIRTABLE ────────────────────────────────────
+function generarAsuntoFallback(nombre, region) {
+  return `Solicitud: Plan de prevención FEN y ejecución PP 0068 — Región ${region} — Derecho de petición`;
+}
+
+function generarCuerpoFallback(nombre, region, dni) {
+  const hoy = new Date().toLocaleDateString('es-PE', { day:'2-digit', month:'long', year:'numeric' });
+  return `Señor/a
+Gobernador/a Regional de ${region}
+Presente.—
+
+Yo, ${nombre}${dni ? ', DNI ' + dni : ''}, ciudadano/a de la región ${region}, al amparo del derecho de petición reconocido en el artículo 2, inciso 20 de la Constitución Política del Perú y en la Ley N.° 27444, solicito:
+
+1. Información sobre el plan de prevención y reducción de riesgos ante el Fenómeno El Niño de la región ${region}, su estado de implementación y las obras priorizadas para la presente temporada.
+
+2. Información sobre el estado de ejecución del Programa Presupuestal 0068 (Reducción de la vulnerabilidad y atención de emergencias por desastres) asignado al Gobierno Regional de ${region} para el año fiscal en curso.
+
+3. El cronograma de obras y acciones de prevención priorizadas antes del inicio de la temporada de lluvias.
+
+Solicito respuesta escrita en el plazo de 30 días hábiles, conforme al artículo 123 del TUO de la Ley N.° 27444.
+
+Atentamente,
+
+${nombre}
+${dni ? 'DNI: ' + dni : ''}
+${region}, ${hoy}`;
+}
+
+// ── EDITOR: HERRAMIENTAS ──────────────────────────────────────
+function restaurarOriginal() {
+  if (confirm('¿Restaurar el texto original? Se perderán tus cambios.')) {
+    document.getElementById('editor-asunto').value = asuntoOriginal;
+    document.getElementById('editor-cuerpo').value = cuerpoOriginal;
+  }
+}
+
+function copiarTexto() {
+  const asunto = document.getElementById('editor-asunto').value;
+  const cuerpo = document.getElementById('editor-cuerpo').value;
+  navigator.clipboard.writeText(`Asunto: ${asunto}\n\n${cuerpo}`)
+    .then(() => mostrarEstado2('exito', '✓ Texto copiado al portapapeles.'))
+    .catch(() => mostrarEstado2('error', 'No se pudo copiar. Selecciona el texto manualmente.'));
+}
+
+function contarPalabras() {
+  const texto = document.getElementById('editor-cuerpo').value;
+  const palabras = texto.trim().split(/\s+/).filter(Boolean).length;
+  mostrarEstado2('exito', `El correo tiene ${palabras} palabras.`);
+}
+
+// ── ABRIR GMAIL CON EL TEXTO EDITADO ─────────────────────────
+function abrirGmail() {
+  const asunto = document.getElementById('editor-asunto').value;
+  const cuerpo = document.getElementById('editor-cuerpo').value;
+
+  // Reconstruir URL con el texto editado por el usuario
+  const dest = datosRespuesta?.destinatario || '';
+  const cc   = datosRespuesta?.cc || '';
+  const params = new URLSearchParams({ view:'cm', fs:'1', to:dest, su:asunto, body:cuerpo });
+  if (cc) params.append('cc', cc);
+  const url = `https://mail.google.com/mail/?${params.toString()}`;
+
+  window.open(url, '_blank');
+
+  // Ir a paso 3
+  const region  = document.getElementById('input-region').value;
+  const nombre  = document.getElementById('input-nombre').value.trim();
+  document.getElementById('confirmacion-datos').innerHTML =
+    `<strong>Región:</strong> ${region}<br>
+     <strong>Destinatario:</strong> ${dest || 'Mesa de partes regional'}<br>
+     <strong>Recuerda:</strong> Guarda el número de registro que te envíe mesa de partes.`;
+  irPaso(3);
+}
+
+function abrirMailto() {
+  const asunto = document.getElementById('editor-asunto').value;
+  const cuerpo = document.getElementById('editor-cuerpo').value;
+  const dest   = datosRespuesta?.destinatario || '';
+  const cc     = datosRespuesta?.cc || '';
+  window.location.href = `mailto:${dest}?cc=${encodeURIComponent(cc)}&subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
+}
+
+// ── NAVEGACIÓN ENTRE PASOS ────────────────────────────────────
+function irPaso(n) {
+  [1,2,3].forEach(i => {
+    document.getElementById(`paso-${i}`).classList.toggle('activa', i===n);
+    const tab = document.getElementById(`tab-${i}`);
+    tab.classList.remove('activo','completo');
+    if (i === n)   tab.classList.add('activo');
+    if (i < n)     tab.classList.add('completo');
+  });
+}
+
+function irAPaso1() { irPaso(1); }
+
+function reiniciar() {
+  document.getElementById('input-nombre').value  = '';
+  document.getElementById('input-region').value  = '';
+  document.getElementById('input-dni').value     = '';
+  document.getElementById('check-consentimiento').checked = false;
+  document.getElementById('perfil-riesgo').style.display = 'none';
+  document.getElementById('btn-paso1').disabled  = true;
+  document.getElementById('btn-abrir-gmail').style.display = 'flex';
+  document.getElementById('btn-mailto').style.display = 'none';
+  datosRespuesta = null; gmailUrl = ''; mailtoUrl = '';
+  irPaso(1);
+}
+
+function mostrarEstado2(tipo, texto) {
+  const el = document.getElementById('estado-msg-2');
+  el.className = `estado ${tipo} visible`;
+  el.innerHTML = texto;
+  setTimeout(() => el.classList.remove('visible'), 6000);
+}
+
+// ── HEREDAR DATOS DEL WIDGET EXISTENTE ───────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  // Si el primer widget ya capturó nombre y región, descomenta y ajusta:
+  // const u = window.datosUsuario;
+  // if (u?.nombre) document.getElementById('input-nombre').value = u.nombre;
+  // if (u?.region) { document.getElementById('input-region').value = u.region; cargarPerfil(); }
+  // validarPaso1();
+});
+</script>
+</body>
+</html>
